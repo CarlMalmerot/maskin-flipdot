@@ -1,3 +1,6 @@
+# Custom for the fork
+ip.txt
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
