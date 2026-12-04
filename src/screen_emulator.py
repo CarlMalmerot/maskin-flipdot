@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from tkinter import ttk
 from typing import List, Optional, Tuple
 
+from pixel_canvas import PixelCanvas
+
 
 SCREEN_WIDTH = 112
 SCREEN_HEIGHT = 16
@@ -137,9 +139,6 @@ class ScreenEmulator:
         self.reader_thread: Optional[threading.Thread] = None
         self.connected = False
         self.connecting = False
-        self.pixels = [
-            [False for _ in range(SCREEN_WIDTH)] for _ in range(SCREEN_HEIGHT)
-        ]
 
         controls = ttk.Frame(root, padding=10)
         controls.pack(fill=tk.X)
@@ -164,29 +163,8 @@ class ScreenEmulator:
             anchor=tk.W
         )
 
-        self.canvas = tk.Canvas(
-            root,
-            width=SCREEN_WIDTH * PIXEL_SIZE,
-            height=SCREEN_HEIGHT * PIXEL_SIZE,
-            background="#142019",
-            highlightthickness=0,
-        )
+        self.canvas = PixelCanvas(root, SCREEN_WIDTH, SCREEN_HEIGHT, PIXEL_SIZE)
         self.canvas.pack(padx=10, pady=(0, 10))
-        self.pixel_items = []
-        for y in range(SCREEN_HEIGHT):
-            row = []
-            for x in range(SCREEN_WIDTH):
-                row.append(
-                    self.canvas.create_rectangle(
-                        x * PIXEL_SIZE,
-                        y * PIXEL_SIZE,
-                        (x + 1) * PIXEL_SIZE,
-                        (y + 1) * PIXEL_SIZE,
-                        fill="#142019",
-                        outline="#26382c",
-                    )
-                )
-            self.pixel_items.append(row)
 
         self.root.protocol("WM_DELETE_WINDOW", self._close)
         self.root.after(30, self._process_events)
@@ -278,26 +256,15 @@ class ScreenEmulator:
         self.root.after(30, self._process_events)
 
     def _apply_update(self, update: PacketUpdate) -> None:
-        if update.clear:
-            for row in self.pixels:
-                row[:] = [False] * SCREEN_WIDTH
-        else:
-            for x, y in update.pixels:
-                self.pixels[y][x] = True
-        self._draw()
+        # Each packet holds the sign's whole content (an empty packet blanks it),
+        # so a new packet replaces the picture instead of adding to it.
+        pixels = [[False] * SCREEN_WIDTH for _ in range(SCREEN_HEIGHT)]
+        for x, y in update.pixels:
+            pixels[y][x] = True
+        self.canvas.set_pixels(pixels)
 
     def _clear(self) -> None:
-        for row in self.pixels:
-            row[:] = [False] * SCREEN_WIDTH
-        self._draw()
-
-    def _draw(self) -> None:
-        for y, row in enumerate(self.pixels):
-            for x, is_lit in enumerate(row):
-                self.canvas.itemconfigure(
-                    self.pixel_items[y][x],
-                    fill="#f2c84b" if is_lit else "#142019",
-                )
+        self.canvas.clear()
 
     def _show_error(self, message: str) -> None:
         from tkinter import messagebox

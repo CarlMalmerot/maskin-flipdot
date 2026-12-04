@@ -8,6 +8,11 @@ from Bitmap import Bitmap
 FONTS_DIR = Path(__file__).resolve().parent.parent / "fonts"
 
 
+def list_fonts():
+    """Names of the fonts in the project's fonts/ folder, e.g. ["5x7", "7x14", "9x15"]."""
+    return sorted(path.stem for path in FONTS_DIR.glob("*.bdf"))
+
+
 def resolve_font_path(font):
     """Accept a font name like "7x14" or a path to a .bdf file.
 

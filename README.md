@@ -13,8 +13,10 @@ This is a fork of [Nosen92/maskin-flipdot](https://github.com/Nosen92/maskin-fli
 This fork takes a simpler approach: **everything on the sign is a bitmap**. You build a screen from elements such as text and simple graphics. The code draws them into one 112×16 picture and sends that to the sign. Text is drawn with our own fonts, so the sign's internal fonts aren't used.
 
 The goal is a **GUI where you design screens visually**, with text and graphics, and save them. The sign then plays them back. The GUI isn't built yet. See [Roadmap](#roadmap).
+The plan is to have an ESP32-based PCB made that acts as a serial bridge and relays the serial data from a PC out to several signs, each with an ESP based board and RS485 converter. The final PCB design will be made available here. 
 
 The original Python scripts, Arduino sketches and Pico web UI are kept in [legacy/](legacy/).
+BDF fonts found under maskin-flipdot/fonts can be found at: https://ha1tch.github.io/bdf-fonts/font_catalogue.html
 
 ## Hardware
 
@@ -53,6 +55,21 @@ To use this project, you'll need to do the following:
 
 ## Usage
 
+### The editor
+
+Start the editor from the project root:
+
+```
+python src/editor.py
+```
+
+- **Scene tab:** add text, an image file, or a drawing from `designs.py`. New elements start at the top-left corner. Click the screen preview, then use the arrow keys to move the selected element (hold Shift for 5 pixels), or the Center buttons. Name the scene and press Save.
+- **Sequence tab:** add saved scenes and set how long each is shown. The minimum is 10 seconds. Press Run, and the sequence loops until you press Stop. Sequences are saved as JSON in `sequences/`.
+
+Enter the sign's serial port and address at the top of the window to send to the sign. Sending happens in the background, so the window never freezes.
+
+### From code
+
 Build a `Scene` from elements, render it to a bitmap, and send it to the sign. The code lives in [src/](src/), so run this from there or add `src/` to your Python path:
 
 ```python
@@ -75,7 +92,19 @@ Elements keep their settings instead of finished pixels. You can change one, for
 
 The fonts are BDF bitmap fonts in [fonts/](fonts/). Refer to them by name, such as `"5x7"` or `"7x14"`. To make a bitmap from an image file, use `Bitmap.from_png("logo.png")`.
 
-A full example is in [src/mobitec_bitmap.py](src/mobitec_bitmap.py). Run it from the project root with `python src/mobitec_bitmap.py`.
+### Saving and loading scenes
+
+Give a scene a name, then save it as JSON in the [scenes/](scenes/) folder. You can load it again by name or by file path:
+
+```python
+scene = Scene(112, 16, name="Next stop")
+scene.save()                     # -> scenes/next-stop.json
+scene = Scene.load("Next stop")  # or Scene.load("scenes/next-stop.json")
+```
+
+`list_scenes()` returns the name and path of every saved scene. In a scene file, bitmap graphics are stored as rows of `#` (on) and `.` (off), so you can read and edit them by hand. See [scenes/example.json](scenes/example.json).
+
+A full example is in [src/mobitec_bitmap.py](src/mobitec_bitmap.py). Run it from the project root with `python src/mobitec_bitmap.py`. Add a scene name to show a saved scene, for example `python src/mobitec_bitmap.py "Example"`. Use `--list` to see all saved scenes.
 
 ### Testing without a sign
 
@@ -88,7 +117,12 @@ A full example is in [src/mobitec_bitmap.py](src/mobitec_bitmap.py). Run it from
 | `src/Bitmap.py` | A grid of on/off pixels |
 | `src/fonts.py` | Loads BDF fonts and renders text into bitmaps |
 | `src/elements.py` | Things you can put on a screen: `TextElement`, `BitmapElement` |
-| `src/scene.py` | A full screen made of elements, rendered into one bitmap |
+| `src/scene.py` | A full screen made of elements, rendered into one bitmap. Saves and loads scenes as JSON |
+| `scenes/` | Saved scenes |
+| `src/sequence.py` | A list of saved scenes with a time for each, saved as JSON in `sequences/` |
+| `src/editor.py` | The editor window, for scenes and sequences |
+| `src/pixel_canvas.py` | The pixel-grid preview used by the editor and the emulator |
+| `src/sign_output.py` | Sends frames to the sign on a background thread |
 | `src/MobitecDisplay.py` | Encodes a bitmap in the [Mobitec protocol](protocol.md) and sends it over serial |
 | `src/screen_emulator.py` | Shows Mobitec packets in a window, for testing without the sign |
 | `src/designs.py` | Hand-drawn pixel graphics |
@@ -96,10 +130,10 @@ A full example is in [src/mobitec_bitmap.py](src/mobitec_bitmap.py). Run it from
 ## Roadmap
 
 1. ~~Elements and scenes rendered into one bitmap~~
-2. Save and load scenes as JSON files
+2. ~~Save and load scenes as JSON files~~
 3. Simplify the serial output and add tests
-4. Playlists: show several scenes in turn, with transitions
-5. A GUI for designing scenes, probably a web editor served from the Raspberry Pi
+4. ~~Sequences: show several scenes in turn, in a loop~~. Transition effects between scenes are still to do
+5. ~~A GUI for designing scenes~~ (Tk editor, `src/editor.py`)
 6. Live content, such as clocks and other data that updates
 
 ## Contributing

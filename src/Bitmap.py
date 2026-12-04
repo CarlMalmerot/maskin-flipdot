@@ -25,6 +25,15 @@ class Bitmap:
         return cls(width, height, rows)
 
     @classmethod
+    def from_strings(cls, rows, on="#"):
+        """Build a bitmap from text rows like ["#..#", ".##."]. Used for saved scenes."""
+        return cls.from_rows([[char == on for char in row] for row in rows])
+
+    def to_strings(self, on="#", off="."):
+        """Pixels as text rows, one string per row. Readable and editable in a JSON file."""
+        return ["".join(on if pixel else off for pixel in row) for row in self.pixels]
+
+    @classmethod
     def from_png(cls, image_path, size=None, threshold=128):
         """Load an image file. Dark pixels become 'on'. Optionally resize to (width, height)."""
         from PIL import Image
@@ -51,6 +60,19 @@ class Bitmap:
                 target_x = x + source_x
                 if 0 <= target_x < self.width and source_row[source_x]:
                     target_row[target_x] = True
+
+    def ink_bounds(self):
+        """The box around the 'on' pixels, as (left, top, width, height).
+
+        Ignores empty margins, such as the spacing after the last letter of a
+        text. Returns None if no pixels are on.
+        """
+        rows = [y for y, row in enumerate(self.pixels) if any(row)]
+        if not rows:
+            return None
+        columns = [x for x in range(self.width) if any(row[x] for row in self.pixels)]
+        left, top = columns[0], rows[0]
+        return left, top, columns[-1] - left + 1, rows[-1] - top + 1
 
     def convert_to_sm(self):
         """Converts a regular bitmap to subcolumn matrix."""
