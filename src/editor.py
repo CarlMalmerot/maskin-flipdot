@@ -32,7 +32,7 @@ from sequence import (
 from sign_output import SignOutput, list_serial_ports, port_from_label
 
 WIDTH, HEIGHT = 112, 16
-PIXEL_SIZE = 8
+PIXEL_SIZE = 12
 MAX_SECONDS = 24 * 60 * 60
 PROJECT_URL = "https://github.com/CarlMalmerot/maskin-flipdot"
 
@@ -98,6 +98,7 @@ class EditorApp:
         ttk.Label(connection, text="Address:").pack(side=tk.LEFT)
         self.address_var = tk.StringVar(value="0x06")
         ttk.Entry(connection, textvariable=self.address_var, width=6).pack(side=tk.LEFT, padx=5)
+        ttk.Label(connection, text="(standard address: 0x06)").pack(side=tk.LEFT)
 
         credits = ttk.Frame(connection)
         credits.pack(side=tk.RIGHT)
@@ -193,6 +194,7 @@ class SceneTab(ttk.Frame):
         self.open_box.configure(
             postcommand=lambda: self.open_box.configure(values=[name for name, _ in list_scenes()])
         )
+        ttk.Label(top, text="Saved scenes:").pack(side=tk.LEFT)
         self.open_box.pack(side=tk.LEFT)
         ttk.Button(top, text="Open", command=self.open).pack(side=tk.LEFT, padx=5)
 
@@ -255,7 +257,7 @@ class SceneTab(ttk.Frame):
         self.text_entry.grid(row=0, column=1, columnspan=3, sticky=tk.W, pady=2)
         ttk.Label(self.text_frame, text="Font:").grid(row=1, column=0, sticky=tk.W)
         ttk.Combobox(
-            self.text_frame, textvariable=self.font_var, values=list_fonts(), state="readonly", width=10
+            self.text_frame, textvariable=self.font_var, values=list_fonts(), state="readonly", width=20
         ).grid(row=1, column=1, sticky=tk.W, pady=2)
         ttk.Label(self.text_frame, text="Height (px):").grid(row=1, column=2, sticky=tk.W, padx=(10, 2))
         ttk.Spinbox(self.text_frame, textvariable=self.size_var, from_=1, to=64, width=5).grid(

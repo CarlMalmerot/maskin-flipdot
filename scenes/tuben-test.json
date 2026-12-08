@@ -1,0 +1,25 @@
+{
+  "format": "flipdot-scene",
+  "version": 1,
+  "name": "tuben test",
+  "width": 112,
+  "height": 16,
+  "elements": [
+    {
+      "type": "text",
+      "x": 21,
+      "y": 1,
+      "text": "Mörby C, 4 min",
+      "font": "5x7",
+      "size": null
+    },
+    {
+      "type": "text",
+      "x": 8,
+      "y": 9,
+      "text": "T-centralen, 10 min",
+      "font": "5x7",
+      "size": null
+    }
+  ]
+}

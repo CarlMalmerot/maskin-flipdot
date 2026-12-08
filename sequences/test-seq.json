@@ -1,0 +1,19 @@
+{
+  "format": "flipdot-sequence",
+  "version": 1,
+  "name": "test seq",
+  "items": [
+    {
+      "scene": "Example",
+      "seconds": 10
+    },
+    {
+      "scene": "test",
+      "seconds": 10
+    },
+    {
+      "scene": "tuben test",
+      "seconds": 10
+    }
+  ]
+}

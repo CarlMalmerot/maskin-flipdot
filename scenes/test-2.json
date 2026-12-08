@@ -1,0 +1,17 @@
+{
+  "format": "flipdot-scene",
+  "version": 1,
+  "name": "test 2",
+  "width": 112,
+  "height": 16,
+  "elements": [
+    {
+      "type": "text",
+      "x": 6,
+      "y": 0,
+      "text": "test 2",
+      "font": "9x15",
+      "size": null
+    }
+  ]
+}

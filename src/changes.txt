@@ -1,0 +1,3 @@
+Add a 6px font
+Add a special screens dropdown in the sequence planner and screen editor
+Don't allow it to be changed in the editor
