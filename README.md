@@ -63,9 +63,14 @@ Start the editor from the project root:
 python src/editor.py
 ```
 
-- **Scene tab:** add text, an image file, or a drawing from `designs.py`. New elements start at the top-left corner. Click the screen preview, then use the arrow keys to move the selected element (hold Shift for 5 pixels), or the Center buttons. Name the scene and press Save.
+- **Scene tab:** add text, an image file, or a drawing from `designs.py`. New elements start at the top-left corner. Drag an element with the mouse to move it, or click it and use the arrow keys (hold Shift for 5 pixels) or the Center buttons. Name the scene and press Save.
 - **Sequence tab:** add saved scenes and set how long each is shown. The minimum is 10 seconds. Press Run, and the sequence loops until you press Stop. Sequences are saved as JSON in `sequences/`.
-- **Special screens:** the Sequence tab's add list also has special screens, marked with ★. They are drawn by code from live data, so they can't be changed in the editor. While one is shown it is redrawn regularly, and sent to the sign only when the picture changes. When it has nothing to show, for example no trains at night, the sequence skips it. The first one is `★ Avgångar: Tekniska högskolan`, the next tube departures from SL's API. Try it on its own with `python src/departures.py`.
+- **Special screens:** the Sequence tab's add list also has special screens, marked with ★. They are drawn by code from live data, so they can't be changed in the editor. While one is shown it is redrawn regularly, and sent to the sign only when the picture changes. When it has nothing to show, for example no trains at night, the sequence skips it. There are three so far:
+  - `★ Avgångar: Tekniska högskolan`: the next tube departures in each direction, from SL's API. Try it on its own with `python src/departures.py`.
+  - `★ Väder: just nu`: the current weather from MET Norway's nowcast API: the conditions, the temperature and what it feels like, wind speed and precipitation. Try it with `python src/weather.py`.
+  - `★ Spotify: spelas nu`: the song playing in the Spotify desktop app on the PC running the editor, with the song on the top row and the artist below. It reads Spotify's window title, so it needs no Spotify login, but it only works on Windows. Try it with `python src/spotify.py`.
+
+  Each of these scripts also takes a serial port, for example `python src/weather.py COM9`, to send the screen to the sign.
 
 Enter the sign's serial port and address at the top of the window to send to the sign. Sending happens in the background, so the window never freezes.
 
@@ -123,12 +128,14 @@ A full example is in [src/mobitec_bitmap.py](src/mobitec_bitmap.py). Run it from
 | `src/sequence.py` | A list of saved scenes with a time for each, saved as JSON in `sequences/` |
 | `src/special_screens.py` | Screens drawn by code from live data, which sequences can show by name |
 | `src/departures.py` | The departures board: fetches tube departures from SL's API and draws them |
+| `src/weather.py` | The weather screen: fetches the current weather from MET Norway and draws it |
+| `src/spotify.py` | The now-playing screen: reads the song from the Spotify desktop app and draws it |
 | `src/editor.py` | The editor window, for scenes and sequences |
 | `src/pixel_canvas.py` | The pixel-grid preview used by the editor and the emulator |
 | `src/sign_output.py` | Sends frames to the sign on a background thread |
 | `src/MobitecDisplay.py` | Encodes a bitmap in the [Mobitec protocol](protocol.md) and sends it over serial |
 | `src/screen_emulator.py` | Shows Mobitec packets in a window, for testing without the sign |
-| `src/designs.py` | Hand-drawn pixel graphics |
+| `src/designs.py` | Hand-drawn pixel graphics, including bar-themed ones: a beer, cheers, wine, a cocktail, smileys, a heart and music notes |
 
 ## Roadmap
 
@@ -137,7 +144,7 @@ A full example is in [src/mobitec_bitmap.py](src/mobitec_bitmap.py). Run it from
 3. Simplify the serial output and add tests
 4. ~~Sequences: show several scenes in turn, in a loop~~. Transition effects between scenes are still to do
 5. ~~A GUI for designing scenes~~ (Tk editor, `src/editor.py`)
-6. Live content, such as clocks and other data that updates
+6. Live content that updates: ~~departures, weather and now playing on Spotify~~. A clock is still to do
 
 ## Contributing
 

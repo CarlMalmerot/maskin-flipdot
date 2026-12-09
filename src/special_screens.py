@@ -11,10 +11,14 @@ Each special screen class has:
 """
 
 from departures import DeparturesScreen
+from spotify import SpotifyScreen
+from weather import WeatherScreen
 
 # Keys are what sequence files store, so don't rename them once in use.
 SPECIAL_SCREENS = {
     "departures-kth": DeparturesScreen,
+    "weather-now": WeatherScreen,
+    "spotify-now": SpotifyScreen,
 }
 
 LABEL_PREFIX = "★ "  # Marks special screens in the editor's lists, apart from saved scenes

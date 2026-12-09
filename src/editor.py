@@ -229,6 +229,9 @@ class SceneTab(ttk.Frame):
         self.canvas = PixelCanvas(self, WIDTH, HEIGHT, PIXEL_SIZE, takefocus=True)
         self.canvas.pack(pady=10)
         self.canvas.bind("<Button-1>", self._on_canvas_click)
+        self.canvas.bind("<B1-Motion>", self._on_canvas_drag)
+        self.canvas.bind("<ButtonRelease-1>", lambda _event: setattr(self, "_drag_from", None))
+        self._drag_from = None  # Screen pixel under the mouse while dragging an element, else None
 
         bottom = ttk.Frame(self)
         bottom.pack(fill=tk.BOTH, expand=True)
@@ -372,8 +375,19 @@ class SceneTab(ttk.Frame):
             box = visible_box(element)
             if box and box[0] <= x < box[0] + box[2] and box[1] <= y < box[1] + box[3]:
                 self.select(element)
+                self._drag_from = (x, y)  # Holding the button down and moving drags it
                 return
+        self._drag_from = None
         self.select(None)
+
+    def _on_canvas_drag(self, event):
+        if self._drag_from is None or self.selected is None:
+            return
+        x, y = self.canvas.pixel_at(event.x, event.y)
+        dx, dy = x - self._drag_from[0], y - self._drag_from[1]
+        if dx or dy:  # Only redraw when the mouse has reached another sign pixel
+            self._drag_from = (x, y)
+            self.move(dx, dy)
 
     def _on_arrow(self, event, dx, dy):
         if self.app.notebook.select() != str(self) or self.selected is None:
