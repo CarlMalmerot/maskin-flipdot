@@ -38,8 +38,8 @@ if __name__ == "__main__":
 
     scene = Scene.load(sys.argv[1]) if len(sys.argv) > 1 else example_scene()
 
-    port = "/dev/ttyS0"  # Pi Zero W
-    # port = "COM8"      # PC
+    #port = "/dev/ttyS0"  # Pi Zero W
+    port = "COM21"      # PC
 
     print(f"Running scene: {scene.name}")
     flipdot = MobitecDisplay(port, address=0x06, width=112, height=16)

@@ -1,4 +1,4 @@
-"""Flipdot editor: design scenes, build sequences of them, and play them on the sign.
+""" Flipdot editor: design scenes, build sequences of them, and play them on the sign.
 
 Run from the project root:
     python src/editor.py
@@ -9,6 +9,7 @@ Sequence tab: pick saved scenes, set how long each is shown (at least 10 s),
               and run the sequence. It loops until you press Stop.
 """
 
+import math
 import time
 import tkinter as tk
 import webbrowser
@@ -30,10 +31,12 @@ from sequence import (
     list_sequences,
 )
 from sign_output import SignOutput, list_serial_ports, port_from_label
+from special_screens import get_special_screen, key_for_label, special_label, special_labels
 
 WIDTH, HEIGHT = 112, 16
 PIXEL_SIZE = 12
 MAX_SECONDS = 24 * 60 * 60
+NOTHING_RETRY_SECONDS = 5  # With nothing to show (e.g. no trains at night), how often to look again
 PROJECT_URL = "https://github.com/CarlMalmerot/maskin-flipdot"
 
 # Widgets where the arrow keys already mean something, so they must not move elements
@@ -72,6 +75,11 @@ def design_names():
     ]
 
 
+def item_label(item):
+    """How a sequence item is named in the list: the scene's name, or "★ ..." for a special screen."""
+    return special_label(item.special) if item.special else item.scene
+
+
 def ask_to_save(kind, name):
     """Ask whether to save unsaved changes. Returns True (save), False (discard) or None (cancel)."""
     return messagebox.askyesnocancel(
@@ -94,8 +102,13 @@ class EditorApp:
             connection, textvariable=self.port_var, width=36, postcommand=lambda: self.scan_ports(quiet=True)
         )
         self.port_box.pack(side=tk.LEFT, padx=(5, 2))
+        # There's no separate "set" step: the chosen port is used from the next frame sent. Say so.
+        self.port_box.bind("<<ComboboxSelected>>", lambda _event: self._confirm_port())
+        self.port_box.bind("<Return>", lambda _event: self._confirm_port())
+        self.port_box.bind("<FocusOut>", lambda _event: self._confirm_port(only_if_changed=True))
+        self._confirmed_port = None
         ttk.Button(connection, text="Scan", width=6, command=self.scan_ports).pack(side=tk.LEFT, padx=(0, 12))
-        ttk.Label(connection, text="Address:").pack(side=tk.LEFT)
+        ttk.Label(connection, text="Screen address:").pack(side=tk.LEFT)
         self.address_var = tk.StringVar(value="0x06")
         ttk.Entry(connection, textvariable=self.address_var, width=6).pack(side=tk.LEFT, padx=5)
         ttk.Label(connection, text="(standard address: 0x06)").pack(side=tk.LEFT)
@@ -137,10 +150,24 @@ class EditorApp:
         if usb_labels and not self.port_var.get().strip():
             self.port_var.set(usb_labels[0])
         if not quiet:
-            if ports:
+            chosen = port_from_label(self.port_var.get())
+            self._confirmed_port = chosen
+            if ports and chosen:
+                self.set_status(f"Found {len(ports)} serial port(s). Using {chosen}; pick another in the list to change it.")
+            elif ports:
                 self.set_status(f"Found {len(ports)} serial port(s). Pick the sign's port in the list.")
             else:
                 self.set_status("No serial ports found. Is the USB adapter plugged in?")
+
+    def _confirm_port(self, only_if_changed=False):
+        port = port_from_label(self.port_var.get())
+        if only_if_changed and port == self._confirmed_port:
+            return
+        self._confirmed_port = port
+        if port:
+            self.set_status(f"Sign port set to {port}. Frames will be sent there.")
+        else:
+            self.set_status("No sign port chosen. Pick one in the list at the top.")
 
     def send_frame(self, frame):
         """Send a frame to the sign in the background. Returns False if the settings are invalid."""
@@ -521,6 +548,9 @@ class SequenceTab(ttk.Frame):
         self.running = False
         self.index = 0
         self.next_at = 0.0
+        self.redraw_at = math.inf  # When to redraw the special screen being shown
+        self.showing_nothing = False  # True while no item has anything to show
+        self.frame = None  # The frame last shown
         self._after_id = None
 
         # --- Name, new, open, save
@@ -573,9 +603,12 @@ class SequenceTab(ttk.Frame):
         self.add_scene_var = tk.StringVar()
         self.add_scene_box = ttk.Combobox(add_row, textvariable=self.add_scene_var, state="readonly", width=24)
         self.add_scene_box.configure(
-            postcommand=lambda: self.add_scene_box.configure(values=[name for name, _ in list_scenes()])
+            postcommand=lambda: self.add_scene_box.configure(
+                values=[name for name, _ in list_scenes()] + special_labels()
+            )
         )
         self.add_scene_box.pack(side=tk.LEFT, padx=5)
+        ttk.Label(add_row, text="(★: special screen) ").pack(side=tk.LEFT)
         ttk.Label(add_row, text="for").pack(side=tk.LEFT)
         self.add_seconds_var = tk.StringVar(value=str(DEFAULT_SECONDS))
         ttk.Spinbox(add_row, textvariable=self.add_seconds_var, from_=MIN_SECONDS, to=MAX_SECONDS, width=8).pack(
@@ -603,7 +636,9 @@ class SequenceTab(ttk.Frame):
         selected = self._selected_index()
         self.tree.delete(*self.tree.get_children())
         for index, item in enumerate(self.sequence.items):
-            self.tree.insert("", tk.END, iid=str(index), values=(item.scene, item.seconds))
+            self.tree.insert("", tk.END, iid=str(index), values=(item_label(item), item.seconds))
+            if item.special:
+                get_special_screen(item.special)  # Starts its data fetching now, so it's ready when Run is pressed
         if selected is not None and selected < len(self.sequence.items):
             self.tree.selection_set(str(selected))
         self._mark_playing()
@@ -611,7 +646,7 @@ class SequenceTab(ttk.Frame):
     def _mark_playing(self):
         """Highlight the row being shown, without rebuilding the list (which would disturb editing)."""
         for row in self.tree.get_children():
-            playing = self.running and row == str(self.index)
+            playing = self.running and not self.showing_nothing and row == str(self.index)
             self.tree.item(row, tags=("playing",) if playing else ())
 
     def changed(self):
@@ -659,7 +694,11 @@ class SequenceTab(ttk.Frame):
         if not MIN_SECONDS <= seconds <= MAX_SECONDS:
             messagebox.showerror("Too short", f"Each scene must be shown for at least {MIN_SECONDS} seconds.")
             return
-        self.sequence.items.append(SequenceItem(scene=name, seconds=seconds))
+        special = key_for_label(name)
+        if special:
+            self.sequence.items.append(SequenceItem(special=special, seconds=seconds))
+        else:
+            self.sequence.items.append(SequenceItem(scene=name, seconds=seconds))
         self.changed()
         self.tree.selection_set(str(len(self.sequence.items) - 1))
 
@@ -695,12 +734,17 @@ class SequenceTab(ttk.Frame):
         if not items:
             messagebox.showinfo("Empty sequence", "Add at least one scene first.")
             return
-        missing = sorted({item.scene for item in items if find_scene(item.scene) is None})
+        # Looking up special screens also starts their data fetching, so it's ready soon after Run
+        missing = sorted({
+            item_label(item) for item in items
+            if (get_special_screen(item.special) is None if item.special else find_scene(item.scene) is None)
+        })
         if missing:
             messagebox.showerror("Missing scenes", "These scenes aren't saved:\n" + "\n".join(missing))
             return
         self.running = True
         self.index = 0
+        self.frame = None
         self.run_button.configure(text="■ Stop")
         self._show_current()
         self._tick()
@@ -714,28 +758,76 @@ class SequenceTab(ttk.Frame):
         self.run_status.configure(text="Not running")
         self._mark_playing()
 
+    def _render_item(self, item):
+        """The frame for an item, or None for a special screen with nothing to show right now.
+
+        Scenes are re-read from disk, so saved edits show up while running.
+        Raises OSError or ValueError if a scene can't be loaded.
+        """
+        if item.special:
+            screen = get_special_screen(item.special)
+            if screen is None:
+                raise ValueError("there's no special screen by that name")
+            return screen.render() if screen.has_content() else None
+        path = find_scene(item.scene)
+        if path is None:
+            raise FileNotFoundError("it isn't saved")
+        return Scene.load(path).render()
+
+    def _put_frame(self, frame, force=False):
+        """Show a frame in the preview and on the sign. Unless forced, only if it changed, to spare the dots."""
+        if not force and frame == self.frame:
+            return
+        self.frame = frame
+        self.canvas.set_frame(frame)
+        if self.send_var.get():
+            self.app.send_frame(frame)
+
     def _show_current(self):
-        """Show the scene at self.index. Scenes are re-read from disk, so saved edits show up while running."""
+        """Show the item at self.index, or the first one after it that has something to show."""
         items = self.sequence.items
         if not items:
             self.stop()
             return
+        for _ in range(len(items)):
+            self.index %= len(items)
+            item = items[self.index]
+            try:
+                frame = self._render_item(item)
+            except (OSError, ValueError) as error:
+                self.app.set_status(f"Skipping \"{item_label(item)}\": {error}")
+                frame = None
+            if frame is not None:
+                self._put_frame(frame, force=True)
+                now = time.monotonic()
+                self.next_at = now + item.seconds
+                self.redraw_at = now + get_special_screen(item.special).refresh_seconds if item.special else math.inf
+                self.showing_nothing = False
+                self._mark_playing()
+                return
+            self.index += 1
+        # Nothing has anything to show, e.g. a sequence of only departures at night:
+        # blank the sign and look again soon
         self.index %= len(items)
-        item = items[self.index]
-        try:
-            path = find_scene(item.scene)
-            if path is None:
-                raise FileNotFoundError("it isn't saved")
-            frame = Scene.load(path).render()
-        except (OSError, ValueError) as error:
-            self.app.set_status(f"Skipping scene \"{item.scene}\": {error}")
-            self.next_at = time.monotonic() + 1
-        else:
-            self.canvas.set_frame(frame)
-            if self.send_var.get():
-                self.app.send_frame(frame)
-            self.next_at = time.monotonic() + item.seconds
+        self._put_frame(Bitmap(WIDTH, HEIGHT))
+        self.showing_nothing = True
+        self.next_at = time.monotonic() + NOTHING_RETRY_SECONDS
+        self.redraw_at = math.inf
         self._mark_playing()
+
+    def _redraw_special(self):
+        """Redraw the special screen being shown, or move on if it has run out of things to show."""
+        item = self.sequence.items[self.index]
+        screen = get_special_screen(item.special) if item.special else None
+        if screen is None:  # The list was changed while running
+            self.redraw_at = math.inf
+            return
+        if not screen.has_content():
+            self.index += 1
+            self._show_current()
+            return
+        self._put_frame(screen.render())
+        self.redraw_at = time.monotonic() + screen.refresh_seconds
 
     def _tick(self):
         if not self.running:
@@ -745,15 +837,21 @@ class SequenceTab(ttk.Frame):
             self.stop()
             return
         self.index %= len(items)  # In case scenes were removed while running
-        if time.monotonic() >= self.next_at:
-            self.index += 1
+        now = time.monotonic()
+        if now >= self.next_at:
+            if not self.showing_nothing:
+                self.index += 1
             self._show_current()
+        elif now >= self.redraw_at:
+            self._redraw_special()
         if self.running:
             items = self.sequence.items
             remaining = max(0, round(self.next_at - time.monotonic()))
-            self.run_status.configure(
-                text=f"Showing {self.index + 1} of {len(items)}: \"{items[self.index].scene}\", next in {remaining} s"
-            )
+            if self.showing_nothing:
+                text = f"Nothing to show right now, looking again in {remaining} s"
+            else:
+                text = f"Showing {self.index + 1} of {len(items)}: \"{item_label(items[self.index])}\", next in {remaining} s"
+            self.run_status.configure(text=text)
             self._after_id = self.after(200, self._tick)
 
     # --- Sequence files

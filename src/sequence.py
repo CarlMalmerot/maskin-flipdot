@@ -18,12 +18,21 @@ DEFAULT_SECONDS = 15
 
 @dataclass
 class SequenceItem:
-    scene: str  # The scene's name, as saved in the scenes/ folder
+    """One step of a sequence: either a saved scene or a special screen (see special_screens.py)."""
+    scene: str = ""    # The scene's name, as saved in the scenes/ folder
     seconds: int = DEFAULT_SECONDS
+    special: str = ""  # Or: a special screen's key, e.g. "departures-kth"
 
     def __post_init__(self):
+        if bool(self.scene) == bool(self.special):
+            raise ValueError("A sequence item needs either a scene or a special screen.")
         if self.seconds < MIN_SECONDS:
             raise ValueError(f"A scene must be shown for at least {MIN_SECONDS} seconds.")
+
+    def to_dict(self) -> dict:
+        if self.special:
+            return {"special": self.special, "seconds": self.seconds}
+        return {"scene": self.scene, "seconds": self.seconds}
 
 
 class Sequence:
@@ -38,7 +47,7 @@ class Sequence:
             "format": FILE_FORMAT,
             "version": FILE_VERSION,
             "name": self.name,
-            "items": [{"scene": item.scene, "seconds": item.seconds} for item in self.items],
+            "items": [item.to_dict() for item in self.items],
         }
 
     @classmethod
@@ -50,7 +59,11 @@ class Sequence:
                 f"Sequence file version {data['version']} is newer than this code supports ({FILE_VERSION})."
             )
         items = [
-            SequenceItem(scene=item["scene"], seconds=item.get("seconds", DEFAULT_SECONDS))
+            SequenceItem(
+                scene=item.get("scene", ""),
+                special=item.get("special", ""),
+                seconds=item.get("seconds", DEFAULT_SECONDS),
+            )
             for item in data.get("items", [])
         ]
         return cls(name=data.get("name", "Untitled"), items=items)

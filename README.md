@@ -65,6 +65,7 @@ python src/editor.py
 
 - **Scene tab:** add text, an image file, or a drawing from `designs.py`. New elements start at the top-left corner. Click the screen preview, then use the arrow keys to move the selected element (hold Shift for 5 pixels), or the Center buttons. Name the scene and press Save.
 - **Sequence tab:** add saved scenes and set how long each is shown. The minimum is 10 seconds. Press Run, and the sequence loops until you press Stop. Sequences are saved as JSON in `sequences/`.
+- **Special screens:** the Sequence tab's add list also has special screens, marked with ★. They are drawn by code from live data, so they can't be changed in the editor. While one is shown it is redrawn regularly, and sent to the sign only when the picture changes. When it has nothing to show, for example no trains at night, the sequence skips it. The first one is `★ Avgångar: Tekniska högskolan`, the next tube departures from SL's API. Try it on its own with `python src/departures.py`.
 
 Enter the sign's serial port and address at the top of the window to send to the sign. Sending happens in the background, so the window never freezes.
 
@@ -120,6 +121,8 @@ A full example is in [src/mobitec_bitmap.py](src/mobitec_bitmap.py). Run it from
 | `src/scene.py` | A full screen made of elements, rendered into one bitmap. Saves and loads scenes as JSON |
 | `scenes/` | Saved scenes |
 | `src/sequence.py` | A list of saved scenes with a time for each, saved as JSON in `sequences/` |
+| `src/special_screens.py` | Screens drawn by code from live data, which sequences can show by name |
+| `src/departures.py` | The departures board: fetches tube departures from SL's API and draws them |
 | `src/editor.py` | The editor window, for scenes and sequences |
 | `src/pixel_canvas.py` | The pixel-grid preview used by the editor and the emulator |
 | `src/sign_output.py` | Sends frames to the sign on a background thread |

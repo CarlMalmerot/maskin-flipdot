@@ -1,5 +1,5 @@
 from time import sleep  # Only used for dvd screensaver and examples
-import designs
+#import designs
 import serial
 class MobitecDisplay:
     """
@@ -321,13 +321,13 @@ if __name__ == "__main__":
     """Example usage."""
 
     import serial
-    from PIL import Image
+    #from PIL import Image
     import datetime
     import math
     
     #port = "/dev/ttyS0" # RPi
     #port = "/dev/ttyUSB0" # Jonas
-    port = "COM7" # Kasper
+    port = "COM21" # Kasper
     
     fonts = {
             # name, height, code
@@ -348,13 +348,13 @@ if __name__ == "__main__":
         
         print(hex(address))
         
-        flipdot = MobitecDisplay(port, fonts, address=address, width=28, height=14)
+        flipdot = MobitecDisplay(port, fonts, address=address, width=112, height=16)
         
         flipdot.set_position(0, 0)
         flipdot.set_font("7px")
-        flipdot.print_text(str(hex(address)) + " Kasper")
+        flipdot.print_text(str(hex(address)) + " test")
         flipdot.display()
-        sleep(0.3)
+        sleep(1)
         address += 1
 
         if address > 15:

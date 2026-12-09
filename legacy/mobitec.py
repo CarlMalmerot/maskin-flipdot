@@ -1,5 +1,5 @@
 from time import sleep  # Only used for dvd screensaver and examples
-import designs
+#import designs
 import serial
 class MobitecDisplay:
     """
@@ -325,7 +325,7 @@ def draw_line(matrix, x1, y1, x2, y2):
     
     matrix[y1][x1] = 1
         
-def png_to_bitmap(image_path):
+""" def png_to_bitmap(image_path):
     image = Image.open(image_path)
     image = image.convert("L")  # Greyscale
     image = image.resize((112, 16))
@@ -335,21 +335,21 @@ def png_to_bitmap(image_path):
         for x in range(width):
             brightness = image.getpixel((x, y))
             bm.bitmap[y][x] = brightness < 128
-    return bm
+    return bm """
 
 
 if __name__ == "__main__":
     """Example usage."""
 
     import serial
-    from PIL import Image
+    #from PIL import Image
     import datetime
     import math
     import time
     
     #port = "/dev/ttyS0" # RPi
     #port = "/dev/ttyUSB0" # Jonas
-    port = "COM5" # Kasper
+    port = "COM21" # Kasper
     
     fonts = {
             # name, height, code
@@ -369,21 +369,21 @@ if __name__ == "__main__":
     # bm = Bitmap(28, 13, 2, 2)
     # bm.bitmap = designs.standard_m
 
-    # flipdot.set_position(0, 0)
-    # flipdot.set_font("7px_wide")
-    # flipdot.print_text("      Mechatronics")
-    # flipdot.set_position(0, 8)
-    # flipdot.print_text("          Loungi12346")
+    flipdot.set_position(0, 0)
+    flipdot.set_font("7px_wide")
+    flipdot.print_text("      Mechatronics")
+    flipdot.set_position(0, 8)
+    flipdot.print_text("          Loungi12346")
         # # Add bitmap example too
     #flipdot.clear_display()
-    flipdot.print_image(png_to_bitmap("test2.png"))
-    flipdot.display()
-    time.sleep(10)
+    #flipdot.print_image(png_to_bitmap("test2.png"))
+    #lipdot.display()
+    #time.sleep(10)
     
     flipdot.clear_display()
     
-    flipdot.print_image(png_to_bitmap("test3.png"))
-    flipdot.display()
+    #flipdot.print_image(png_to_bitmap("test3.png"))
+    #flipdot.display()
     
     
     #flipdot.dvd_screensaver(2)
