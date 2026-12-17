@@ -49,7 +49,7 @@ TIMES_PER_ROW = 3      # How many departures to show per direction
 
 FONT = "5x7"
 ROW_Y = [1, 8]         # Top of each text row on the 16-pixel sign
-MARGIN = 2             # Empty pixels at the left and right edges
+MARGIN = 1            # Empty pixels at the left and right edges
 MIN_GAP = 2            # Least space between destination and times
 
 # --- Data --------------------------------------------------------------------
