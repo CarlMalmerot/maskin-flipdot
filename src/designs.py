@@ -275,3 +275,9 @@ sparkle = _art(
     "...#...",
     "...#...",
 )
+
+
+# --- Test patterns ---------------------------------------------------------------
+# Every dot of the 112x16 sign lit, to check that all dots flip.
+
+all_dots = [[1] * 112 for _ in range(16)]

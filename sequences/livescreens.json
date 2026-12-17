@@ -1,0 +1,23 @@
+{
+  "format": "flipdot-sequence",
+  "version": 1,
+  "name": "LiveScreens",
+  "items": [
+    {
+      "scene": "techno",
+      "seconds": 10
+    },
+    {
+      "special": "spotify-now",
+      "seconds": 10
+    },
+    {
+      "special": "departures-kth",
+      "seconds": 10
+    },
+    {
+      "special": "weather-now",
+      "seconds": 10
+    }
+  ]
+}
